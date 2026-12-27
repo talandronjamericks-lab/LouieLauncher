@@ -1,3 +1,20 @@
-launcher_name=LouieLauncher
-launcher_app_name=LOUIE LAUNCHER
-launcher_short_name=LL
+name: Build LOUIE LAUNCHER
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: |
+          sed -i 's/^launcher_name=.*/launcher_name=LouieLauncher/; s/^launcher_app_name=.*/launcher_app_name=LOUIE LAUNCHER/; s/^launcher_short_name=.*/launcher_short_name=LL/' ZalithLauncher/gradle.properties
+          "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "ndk;27.0.12077973"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+      - run: chmod +x gradlew && ./gradlew ZalithLauncher:assembleDebug -Darch=arm64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: louie-launcher-apk
+          path: ZalithLauncher/build/outputs/apk/debug/*.apk
