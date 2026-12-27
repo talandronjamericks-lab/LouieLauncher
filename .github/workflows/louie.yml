@@ -1,4 +1,4 @@
-name: Build LOUIE LAUNCHER
+name: Build ʟᴏᴜɪᴇ ʟᴀᴜɴᴄʜᴇʀ
 on: workflow_dispatch
 jobs:
   build:
@@ -9,8 +9,49 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: LOUIE changes
+        run: |
+          sed -i 's/^launcher_name=.*/launcher_name=ʟᴏᴜɪᴇʟᴀᴜɴᴄʜᴇʀ/; s/^launcher_app_name=.*/launcher_app_name=ʟᴏᴜɪᴇ ʟᴀᴜɴᴄʜᴇʀ/; s/^launcher_short_name=.*/launcher_short_name=LL/' ZalithLauncher/gradle.properties
+          python3 - << 'PY'
+          import re
+          R='ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/'
+          def edit(path, start, end, new):
+              s=open(R+path).read()
+              a=s.index(start); b=s.index(end,a) if end else a
+              open(R+path,'w').write(s[:a]+new+s[b:])
+          edit('content/LauncherScreen.kt','            CompositionLocalProvider(LocalActionMenuDrag provides dragState) {',None,'''            val louieVersion by VersionsManager.currentVersion.collectAsStateWithLifecycle()
+                      Box(
+                          modifier = Modifier
+                              .fillMaxSize()
+                              .padding(
+                                  start = if (dockedSide == ActionMenuSide.START) cardWidth + 24.dp else 16.dp,
+                                  end = if (dockedSide == ActionMenuSide.END) cardWidth + 24.dp else 16.dp,
+                                  bottom = 16.dp
+                              )
+                      ) {
+                          Text(
+                              modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(0.55f),
+                              text = louieVersion?.getVersionName() ?: "No version",
+                              style = MaterialTheme.typography.headlineMedium,
+                              maxLines = 1
+                          )
+                          androidx.compose.material3.Button(
+                              modifier = Modifier.align(Alignment.BottomEnd).size(width = 160.dp, height = 56.dp),
+                              onClick = { onLaunchGame(null) }
+                          ) {
+                              Text(text = "\\u25B6  PLAY", style = MaterialTheme.typography.titleLarge)
+                          }
+                      }
+
+          ''')
+          edit('main/MainScreen.kt','                    if (festivals.isEmpty()) {\n                        Text(\n                            text = BuildKeys.LAUNCHER_IDENTIFIER','                } else {\n                    val titleText','''                    Column {
+                                  Text(text = BuildKeys.LAUNCHER_NAME, style = style, maxLines = 1)
+                                  Text(text = "Unofficial Modified Version, by AsianBoyLouie",
+                                      style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                              }
+          ''')
+          PY
       - run: |
-          sed -i 's/^launcher_name=.*/launcher_name=LouieLauncher/; s/^launcher_app_name=.*/launcher_app_name=LOUIE LAUNCHER/; s/^launcher_short_name=.*/launcher_short_name=LL/' ZalithLauncher/gradle.properties
           "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "ndk;27.0.12077973"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
       - run: chmod +x gradlew && ./gradlew ZalithLauncher:assembleDebug -Darch=arm64
